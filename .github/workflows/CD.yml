@@ -32,15 +32,9 @@ jobs:
           name: p2fx-windows-pdb
           path: bin\p2fx.pdb
           if-no-files-found: error
-      - name: Upload Blender Scripts Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: p2fx-blender-scripts
-          path: blender
-          if-no-files-found: error
   release:
     name: Release
-    if: github.repository == 'hero622/p2fx'
+    if: github.repository == 'icyytears/p2fx'
     needs: [build-win]
     runs-on: ubuntu-latest
     steps:
@@ -55,23 +49,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: p2fx-windows-pdb
-      - name: Download Blender Scripts
-        uses: actions/download-artifact@v4
-        with:
-          name: p2fx-blender-scripts
-      - name: Zip Blender Scripts
-        uses: montudor/action-zip@v1
-        with:
-            args: zip -qq -r p2fx-blender-scripts.zip p2fx
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
           body: |
-            ![CD](https://github.com/hero622/p2fx/workflows/CD/badge.svg)
+            ![CD](https://github.com/icyytears/p2fx/workflows/CD/badge.svg)
 
             **Installation**
             - Download:
-              - [Windows](https://github.com/hero622/p2fx/releases/download/${{ steps.get_release.outputs.version }}/p2fx.dll)
+              - [Windows](https://github.com/icyytears/p2fx/releases/download/${{ steps.get_release.outputs.version }}/p2fx.dll)
             - Place the binary into the game folder e.g. `Portal 2`
             - Add `+mat_hdr_level 3` to the game's launch options
             - Open developer console and enter `plugin_load p2fx`
@@ -83,6 +69,5 @@ jobs:
           files: |
             p2fx.dll
             p2fx.pdb
-            p2fx-blender-scripts.zip
           prerelease: ${{ contains(github.ref, '-pre') }}
           fail_on_unmatched_files: true

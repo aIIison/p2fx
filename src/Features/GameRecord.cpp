@@ -6,11 +6,11 @@
 #include "Modules/Server.hpp"
 #include "Event.hpp"
 
-Variable p2gr_record_players("p2gr_record_players", "1", "Include players in P2GR recordings.\n");
-Variable p2gr_record_cameras("p2gr_record_cameras", "0", "Include cameras in P2GR recordings.\n");
-Variable p2gr_record_viewmodels("p2gr_record_viewmodels", "0", "Include viewmodels in P2GR recordings.\n");
-Variable p2gr_record_others("p2gr_record_others", "0", "Include others in P2GR recordings.\n");
-Variable p2gr_framerate("p2gr_framerate", "30", 1, "Frame rate of P2GR recording.\n");
+Variable agr_record_players("agr_record_players", "1", "Include players in AGR recordings.\n");
+Variable agr_record_cameras("agr_record_cameras", "0", "Include cameras in AGR recordings.\n");
+Variable agr_record_viewmodels("agr_record_viewmodels", "0", "Include viewmodels in AGR recordings.\n");
+Variable agr_record_others("agr_record_others", "0", "Include others in AGR recordings.\n");
+Variable agr_framerate("agr_framerate", "30", 1, "Frame rate of AGR recording.\n");
 
 GameRecordFs::GameRecordFs()
 	: recording(false) {
@@ -38,7 +38,7 @@ bool GameRecordFs::StartRecording(const char *fileName, int version) {
 	fopen_s(&file, fileName, "wb");
 
 	if (file) {
-		fputs("p2fxGameRecord", file);
+		fputs("afxGameRecord", file);
 		fputc('\0', file);
 
 		fwrite(&version, sizeof(version), 1, file);
@@ -65,7 +65,7 @@ void GameRecordFs::EndRecording() {
 void GameRecordFs::BeginFrame(float frameTime) {
 	if (!recording) return;
 
-	WriteDictionary("p2fxFrame");
+	WriteDictionary("afxFrame");
 	Write((float)frameTime);
 	hiddenFileOffset = ftell(file);
 	Write((int)0);
@@ -75,7 +75,7 @@ void GameRecordFs::EndFrame() {
 	if (!recording) return;
 
 	if (file && hiddenFileOffset && 0 < hidden.size()) {
-		WriteDictionary("p2fxHidden");
+		WriteDictionary("afxHidden");
 
 		size_t curOffset = ftell(file);
 
@@ -95,7 +95,7 @@ void GameRecordFs::EndFrame() {
 		hiddenFileOffset = 0;
 	}
 
-	WriteDictionary("p2fxFrameEnd");
+	WriteDictionary("afxFrameEnd");
 }
 
 void GameRecordFs::WriteDictionary(const char *value) {
@@ -183,9 +183,9 @@ GameRecord::~GameRecord() {
 
 void GameRecord::StartRecording(const char *fileName) {
 	engine->ExecuteCommand("host_timescale 0");
-	engine->ExecuteCommand(Utils::ssprintf("host_framerate %d", p2gr_framerate.GetInt()).c_str());
+	engine->ExecuteCommand(Utils::ssprintf("host_framerate %d", agr_framerate.GetInt()).c_str());
 
-	gameRecordFs->StartRecording(fileName, GetP2grVersion());
+	gameRecordFs->StartRecording(fileName, GetAgrVersion());
 
 	if (GetRecording()) {
 		client->EnableRecordingMode(client->g_ClientTools->ThisPtr(), true);
@@ -376,6 +376,12 @@ void GameRecord::OnPostToolMessage(HTOOLHANDLE hEntity, KeyValues *msg) {
 
 			auto baseEntRs = (BaseEntityRecordingState_t *)(msg->GetPtr("baseentity"));
 
+			// ghetto fix
+			if (baseEntRs) {
+				if (strstr(baseEntRs->m_pModelName, "*") || strstr(baseEntRs->m_pModelName, "editor") || strstr(baseEntRs->m_pModelName, "sprites"))
+					return;
+			}
+
 			if (baseEntRs && !baseEntRs->m_bVisible) {
 				std::map<HTOOLHANDLE, bool>::iterator it = trackedHandles.find(hEntity);
 				if (it != trackedHandles.end() && it->second) {
@@ -387,7 +393,7 @@ void GameRecord::OnPostToolMessage(HTOOLHANDLE hEntity, KeyValues *msg) {
 				return;
 			}
 
-			if (p2gr_record_others.GetBool() || (p2gr_record_players.GetBool() && (isPlayer || isWeapon)) || (p2gr_record_viewmodels.GetBool() && isViewModel)) {
+			if (agr_record_others.GetBool() || (agr_record_players.GetBool() && (isPlayer || isWeapon)) || (agr_record_viewmodels.GetBool() && isViewModel)) {
 				WriteDictionary("entity_state");
 				Write((int)hEntity);
 				if (baseEntRs) {
@@ -410,7 +416,7 @@ void GameRecord::OnPostToolMessage(HTOOLHANDLE hEntity, KeyValues *msg) {
 					WriteBones(baseAnimRs->m_pBoneList != nullptr, parentTransform);
 				}
 
-				if (p2gr_record_cameras.GetBool()) {
+				if (agr_record_cameras.GetBool()) {
 					auto *camRs = (CameraRecordingState_t *)(msg->GetPtr("camera"));
 					if (camRs) {
 						int x, y;
@@ -463,14 +469,14 @@ void GameRecord::OnAfterFrameRenderEnd() {
 	gameRecordFs->EndFrame();
 }
 
-CON_COMMAND(p2gr_start, "p2gr_start <filename> - Start P2GR recording.\n") {
+CON_COMMAND(agr_start, "agr_start <filename> - Start AGR recording.\n") {
 	if (args.ArgC() >= 2) {
-		gameRecord->StartRecording(Utils::ssprintf("%s.%s", args[1], "p2gr").c_str());
+		gameRecord->StartRecording(Utils::ssprintf("%s.%s", args[1], "agr").c_str());
 	} else {
-		console->Print(p2gr_start.ThisPtr()->m_pszHelpString);
+		console->Print(agr_start.ThisPtr()->m_pszHelpString);
 	}
 }
 
-CON_COMMAND(p2gr_end, "End P2GR recording.\n") {
+CON_COMMAND(agr_end, "End AGR recording.\n") {
 	gameRecord->EndRecording();
 }

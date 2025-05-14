@@ -154,20 +154,20 @@ void Menu::Draw() {
 			ImGui::SetCursorPos({285, 85});
 			ImGui::BeginChild("##container1", ImVec2(190, 275), false, ImGuiWindowFlags_NoScrollbar);
 			{
-				CImGui::Checkbox("Record Players", "p2gr_record_players");
-				CImGui::Checkbox("Record Player Cameras", "p2gr_record_cameras");
-				CImGui::Checkbox("Record Player Viewmodels", "p2gr_record_viewmodels");
-				CImGui::Checkbox("Record Other Entities", "p2gr_record_others");
-				CImGui::Slider("Frame Rate", "p2gr_framerate", 1, 2000, "%dfps");
+				CImGui::Checkbox("Record Players", "agr_record_players");
+				CImGui::Checkbox("Record Player Cameras", "agr_record_cameras");
+				CImGui::Checkbox("Record Player Viewmodels", "agr_record_viewmodels");
+				CImGui::Checkbox("Record Other Entities", "agr_record_others");
+				CImGui::Slider("Frame Rate", "agr_framerate", 1, 2000, "%dfps");
 				static char grFileName[32];
 				ImGui::InputText("Filename", grFileName, IM_ARRAYSIZE(grFileName));
 				if (!gameRecord->GetRecording()) {
 					if (ImGui::Button("Start Recording", ImVec2(208.0f, 19.0f))) {
-						engine->ExecuteCommand(Utils::ssprintf("p2gr_start %s", grFileName).c_str());
+						engine->ExecuteCommand(Utils::ssprintf("agr_start %s", grFileName).c_str());
 					}
 				} else {
 					if (ImGui::Button("Stop Recording", ImVec2(208.0f, 19.0f))) {
-						engine->ExecuteCommand("p2gr_end");
+						engine->ExecuteCommand("agr_end");
 					}
 				}
 			}

@@ -35,7 +35,6 @@ P2FX::P2FX()
 }
 
 bool P2FX::Load(CreateInterfaceFn interfaceFactory, CreateInterfaceFn gameServerFactory) {
-	// hey so this comment is here only so github reruns CI, awesome
 	console = new Console();
 	if (!console->Init())
 		return false;
@@ -224,7 +223,7 @@ void P2FX::Unload() {
 
 CON_COMMAND(p2fx_about, "p2fx_about - prints info about P2FX plugin\n") {
 	console->Print("p2fx is a speedrun plugin for Source Engine games.\n");
-	console->Print("More information at: https://github.com/hero622/p2fx or https://wiki.portal2.sr/P2FX\n");
+	console->Print("More information at: https://github.com/icyytears/p2fx or https://wiki.portal2.sr/P2FX\n");
 	console->Print("Game: %s\n", p2fx.game->Version());
 	console->Print("Version: " P2FX_VERSION "\n");
 	console->Print("Built: " P2FX_BUILT "\n");

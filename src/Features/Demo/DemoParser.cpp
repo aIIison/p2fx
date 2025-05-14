@@ -241,7 +241,7 @@ bool DemoParser::Parse(std::string filePath, Demo *demo, bool ghostRequest) {
 	} catch (const std::exception &ex) {
 		console->Warning(
 			"P2FX: Error occurred when trying to parse the demo file.\n"
-			"If you think this is an issue, report it at: https://github.com/hero622/p2fx/issues\n"
+			"If you think this is an issue, report it at: https://github.com/icyytears/p2fx/issues\n"
 			"%s\n",
 			std::string(ex.what()));
 		return false;

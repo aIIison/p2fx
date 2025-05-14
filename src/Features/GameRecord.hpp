@@ -81,8 +81,8 @@ public:
 	GameRecord();
 	~GameRecord();
 
-	int GetP2grVersion() {
-		return 1;
+	int GetAgrVersion() {
+		return 6;
 	}
 
 	bool GetRecording() { return gameRecordFs->GetRecording(); }
