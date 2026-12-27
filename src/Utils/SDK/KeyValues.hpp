@@ -23,7 +23,7 @@ typedef bool (*GetSymbolProc_t)(const char *key);
 class KeyValues {
 public:
 	KeyValues(const char *name);
-	~KeyValues();
+	~KeyValues() = delete;
 	KeyValues *FindKey(const char *name, bool create = true);
 	int GetInt(const char *key);
 	void *GetPtr(const char *key);
@@ -31,6 +31,10 @@ public:
 	void SetInt(const char *key, int val);
 	void SetString(const char *key, const char *val);
 	const char *GetName();
+
+	// The game frees these, so they have to come from its allocator
+	void *operator new(size_t size);
+	void operator delete(void *mem);
 
 	enum class Type : char {
 		NONE = 0,

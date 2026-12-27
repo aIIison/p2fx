@@ -130,7 +130,10 @@ void Variable::Unlock(bool asCheat) {
 void Variable::Lock() {
 	if (this->ptr) {
 		this->SetFlags(this->originalFlags);
-		this->SetValue(this->ptr->m_pszDefaultValue);
+		// Commands can be unlocked too, but they have no value to reset
+		if (!this->ptr->IsCommand()) {
+			this->SetValue(this->ptr->m_pszDefaultValue);
+		}
 		this->isUnlocked = false;
 	}
 }
