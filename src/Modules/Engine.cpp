@@ -59,8 +59,6 @@ REDECL(Engine::ReadCustomData);
 REDECL(Engine::ReadConsoleCommand);
 REDECL(Engine::PostToolMessage);
 REDECL(Engine::InToolMode);
-REDECL(Engine::plugin_load_callback);
-REDECL(Engine::plugin_unload_callback);
 REDECL(Engine::exit_callback);
 REDECL(Engine::quit_callback);
 REDECL(Engine::help_callback);
@@ -138,8 +136,6 @@ int Engine::PointToScreen(const Vector &point, Vector &screen) {
 	return this->ScreenPosition(nullptr, point, screen);
 }
 void Engine::SafeUnload(const char *postCommand) {
-	// give events some time to execute before plugin is disabled
-	Event::Trigger<Event::P2FX_UNLOAD>({});
 	this->ExecuteCommand("p2fx_exit");
 
 	if (postCommand) {
@@ -433,29 +429,6 @@ DETOUR_T(bool, Engine::InToolMode) {
 	return true;
 }
 
-DETOUR_COMMAND(Engine::plugin_load) {
-	// Prevent crash when trying to load P2FX twice or try to find the module in
-	// the plugin list if the initial search thread failed
-	if (args.ArgC() >= 2) {
-		auto file = std::string(args[1]);
-		if (Utils::EndsWith(file, std::string(MODULE("p2fx"))) || Utils::EndsWith(file, std::string("p2fx"))) {
-			if (p2fx.GetPlugin()) {
-				p2fx.plugin->ptr->m_bDisable = true;
-				console->PrintActive("P2FX: Plugin fully loaded!\n");
-			}
-			return;
-		}
-	}
-
-	Engine::plugin_load_callback(args);
-}
-DETOUR_COMMAND(Engine::plugin_unload) {
-	if (args.ArgC() >= 2 && p2fx.GetPlugin() && std::atoi(args[1]) == p2fx.plugin->index) {
-		engine->SafeUnload();
-	} else {
-		engine->plugin_unload_callback(args);
-	}
-}
 DETOUR_COMMAND(Engine::exit) {
 	engine->SafeUnload("exit");
 }
@@ -946,6 +919,9 @@ bool Engine::Init() {
 	Memory::UnProtect((void *)this->readCustomDataInjectAddr, 4);
 	Memory::UnProtect((void *)this->readConsoleCommandInjectAddr, 4);
 
+	this->readCustomDataOriginal = *(uint32_t *)this->readCustomDataInjectAddr;
+	this->readConsoleCommandOriginal = *(uint32_t *)this->readConsoleCommandInjectAddr;
+
 	// It's a relative call, so we have to do some weird fuckery lol
 	Engine::ReadCustomData = reinterpret_cast<_ReadCustomData>(*(uint32_t *)this->readCustomDataInjectAddr + (this->readCustomDataInjectAddr + 4));
 	*(uint32_t *)this->readCustomDataInjectAddr = (uint32_t)&ReadCustomData_Hook - (this->readCustomDataInjectAddr + 4);  // Add 4 to get address of next instruction
@@ -958,8 +934,6 @@ bool Engine::Init() {
 		Interface::Delete(debugoverlay);
 	}
 
-	Command::Hook("plugin_load", Engine::plugin_load_callback_hook, Engine::plugin_load_callback);
-	Command::Hook("plugin_unload", Engine::plugin_unload_callback_hook, Engine::plugin_unload_callback);
 	Command::Hook("exit", Engine::exit_callback_hook, Engine::exit_callback);
 	Command::Hook("quit", Engine::quit_callback_hook, Engine::quit_callback);
 	Command::Hook("help", Engine::help_callback_hook, Engine::help_callback);
@@ -1026,18 +1000,14 @@ void Engine::Shutdown() {
 	Interface::Delete(this->eng);
 	Interface::Delete(this->s_GameEventManager);
 	Interface::Delete(this->engineTool);
+	Interface::Delete(this->clientEngineTools);
 	Interface::Delete(this->engineTrace);
 	Interface::Delete(this->g_VEngineServer);
 	Interface::Delete(this->g_physCollision);
 
 	// Reset to the offsets that were originally in the code
-#ifdef _WIN32
-	*(uint32_t *)this->readCustomDataInjectAddr = 0x50E8458D;
-	*(uint32_t *)this->readConsoleCommandInjectAddr = 0x000491E3;
-#else
-	*(uint32_t *)this->readCustomDataInjectAddr = 0x08244489;
-	*(uint32_t *)this->readConsoleCommandInjectAddr = 0x0008155A;
-#endif
+	*(uint32_t *)this->readCustomDataInjectAddr = this->readCustomDataOriginal;
+	*(uint32_t *)this->readConsoleCommandInjectAddr = this->readConsoleCommandOriginal;
 
 #ifdef _WIN32
 	MH_UNHOOK(Engine::ParseSmoothingInfo_Mid);
@@ -1047,8 +1017,6 @@ void Engine::Shutdown() {
 	}
 	SAFE_DELETE(this->demoSmootherPatch)
 #endif
-	Command::Unhook("plugin_load", Engine::plugin_load_callback);
-	Command::Unhook("plugin_unload", Engine::plugin_unload_callback);
 	Command::Unhook("exit", Engine::exit_callback);
 	Command::Unhook("quit", Engine::quit_callback);
 	Command::Unhook("help", Engine::help_callback);

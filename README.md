@@ -27,9 +27,12 @@
 
 ## Installation
 - Download the newest release from [here](https://github.com/icyytears/p2fx/releases).
-- Place it next to Portal 2's executable (typically in `SteamLibrary/steamapps/common/Portal 2`).
+- Place `p2fx.dll` next to Portal 2's executable (typically in `SteamLibrary/steamapps/common/Portal 2`).
+- Place `p2fx.vdf` in `Portal 2/portal2/addons`. Create the `addons` folder if it doesn't exist.
 - Add `+mat_hdr_level 3` to the game's launch options (or else some effects will not work).
-- Open the game and type `plugin_load p2fx` in the console.
+- Open the game. P2FX loads automatically.
+
+Portal 2 no longer has the `plugin_load` command, so the `.vdf` file is required. To stop P2FX from loading, remove `p2fx.vdf` from the `addons` folder.
 
 ## Support
 **P2FX** currently does not support any operating system other than **Windows**. The plugin only works on Portal 2, no other modifications. **P2FX** is not intended to be used with any other plugins loaded.
