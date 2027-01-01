@@ -185,8 +185,6 @@ public:
 	// CClientEngineTools::PostToolMessage
 	DECL_DETOUR_T(bool, InToolMode);
 
-	DECL_DETOUR_COMMAND(plugin_load);
-	DECL_DETOUR_COMMAND(plugin_unload);
 	DECL_DETOUR_COMMAND(exit);
 	DECL_DETOUR_COMMAND(quit);
 	DECL_DETOUR_COMMAND(help);
@@ -218,6 +216,8 @@ public:
 private:
 	uintptr_t readCustomDataInjectAddr;
 	uintptr_t readConsoleCommandInjectAddr;
+	uint32_t readCustomDataOriginal;
+	uint32_t readConsoleCommandOriginal;
 };
 
 extern Engine *engine;

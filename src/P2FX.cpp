@@ -34,11 +34,80 @@ P2FX::P2FX()
 	, game(Game::CreateNew()) {
 }
 
+static ConCommand *g_deferredLoadCommand = nullptr;
+static Engine::_Cbuf_AddText g_deferredCbufAddText = nullptr;
+
+// Plugins in the addons folder are loaded early in the engine's startup, before
+// the client and the UI are ready to be hooked. The console registering its
+// display function is the sign that they are.
+static bool IsGameReady() {
+	return tier1->m_DisplayFuncs->m_Size > 0;
+}
+
+static void RemoveDeferredLoadCommand() {
+	if (g_deferredLoadCommand) {
+		tier1->UnregisterConCommand(tier1->g_pCVar->ThisPtr(), g_deferredLoadCommand);
+	}
+}
+
+static void DeferredLoad_Callback(const CCommand &args) {
+	if (!IsGameReady()) {
+		// Not yet, try again next tick
+		g_deferredCbufAddText(0, "p2fx_deferred_load\n", 1);
+		return;
+	}
+
+	RemoveDeferredLoadCommand();
+	tier1->Shutdown();
+	SAFE_DELETE(tier1)
+
+	// More modules have been loaded since the list was cached
+	Memory::moduleList.clear();
+
+	p2fx.Initialize();
+}
+
+// Queues a command that finishes loading P2FX once the game is ready
+bool P2FX::DeferLoad() {
+	auto engineClient = Interface::Create(MODULE("engine"), "VEngineClient015", false);
+	if (!engineClient) {
+		console->Warning("P2FX: Failed to defer loading!\n");
+		return false;
+	}
+
+	auto ClientCmd = engineClient->Original(Offsets::ClientCmd);
+	Memory::Read<Engine::_Cbuf_AddText>(ClientCmd + Offsets::Cbuf_AddText, &g_deferredCbufAddText);
+	Interface::Delete(engineClient);
+
+	// Registered by hand because Command would register it again with the rest
+	g_deferredLoadCommand = new ConCommand("p2fx_deferred_load", DeferredLoad_Callback, "Internal command, do not use.\n", FCVAR_HIDDEN, nullptr);
+	*(void **)g_deferredLoadCommand = tier1->ConCommand_VTable;
+	tier1->RegisterConCommand(tier1->g_pCVar->ThisPtr(), g_deferredLoadCommand);
+
+	g_deferredCbufAddText(0, "p2fx_deferred_load\n", 0);
+	return true;
+}
+
 bool P2FX::Load(CreateInterfaceFn interfaceFactory, CreateInterfaceFn gameServerFactory) {
 	console = new Console();
 	if (!console->Init())
 		return false;
 
+	if (this->game) {
+		this->game->LoadOffsets();
+
+		tier1 = new Tier1();
+		if (tier1->Init() && !IsGameReady()) {
+			return this->DeferLoad();
+		}
+		tier1->Shutdown();
+		SAFE_DELETE(tier1)
+	}
+
+	return this->Initialize();
+}
+
+bool P2FX::Initialize() {
 #ifdef _WIN32
 	// The auto-updater can create this file on Windows; we should try
 	// to delete it.
@@ -54,8 +123,6 @@ bool P2FX::Load(CreateInterfaceFn interfaceFactory, CreateInterfaceFn gameServer
 #endif
 
 	if (this->game) {
-		this->game->LoadOffsets();
-
 		CrashHandler::Init();
 
 		P2fxInitHandler::RunAll();
@@ -95,6 +162,8 @@ bool P2FX::Load(CreateInterfaceFn interfaceFactory, CreateInterfaceFn gameServer
 					this->cheats->Init();
 
 					this->SearchPlugin();
+
+					this->loaded = true;
 
 					console->PrintActive("Loaded p2fx, Version %s\n", P2FX_VERSION);
 
@@ -167,7 +236,7 @@ void P2FX::SearchPlugin() {
 		if (this->GetPlugin()) {
 			this->plugin->ptr->m_bDisable = true;
 		} else {
-			console->DevWarning("P2FX: Failed to find P2FX in the plugin list!\nTry again with \"plugin_load\".\n");
+			console->DevWarning("P2FX: Failed to find P2FX in the plugin list!\n");
 		}
 	});
 	this->findPluginThread.detach();
@@ -176,6 +245,14 @@ void P2FX::SearchPlugin() {
 void P2FX::Unload() {
 	if (unloading) return;
 	unloading = true;
+
+	if (!loaded) {
+		// The game is closing before the deferred load could finish
+		if (tier1) RemoveDeferredLoadCommand();
+		return;
+	}
+
+	Event::Trigger<Event::P2FX_UNLOAD>({});
 
 	curl_global_cleanup();
 
@@ -190,12 +267,6 @@ void P2FX::Unload() {
 	}
 	if (p2fx.features) {
 		p2fx.features->DeleteAll();
-	}
-
-	if (p2fx.GetPlugin()) {
-		// P2FX has to unhook CEngine some ticks before unloading the module
-		auto unload = std::string("plugin_unload ") + std::to_string(p2fx.plugin->index);
-		engine->SendToCommandBuffer(unload.c_str(), SAFE_UNLOAD_TICK_DELAY);
 	}
 
 	if (p2fx.modules) {
@@ -228,7 +299,7 @@ CON_COMMAND(p2fx_about, "p2fx_about - prints info about P2FX plugin\n") {
 	console->Print("Version: " P2FX_VERSION "\n");
 	console->Print("Built: " P2FX_BUILT "\n");
 }
-CON_COMMAND(p2fx_exit, "p2fx_exit - removes all function hooks, registered commands and unloads the module\n") {
+CON_COMMAND(p2fx_exit, "p2fx_exit - removes all function hooks and registered commands\n") {
 	p2fx.Unload();
 }
 

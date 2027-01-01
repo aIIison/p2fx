@@ -25,7 +25,8 @@ public:
 
 private:
 	std::thread findPluginThread;
-	bool unloading;
+	bool loaded = false;
+	bool unloading = false;
 
 public:
 	P2FX();
@@ -52,6 +53,8 @@ public:
 	virtual void OnEdictAllocated(void *edict);
 	virtual void OnEdictFreed(const void *edict);
 
+	bool Initialize();
+	bool DeferLoad();
 	bool GetPlugin();
 	void SearchPlugin();
 };

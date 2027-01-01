@@ -605,6 +605,7 @@ void Client::Shutdown() {
 	Interface::Delete(this->g_HudMultiplayerBasicInfo);
 	Interface::Delete(this->g_HudSaveStatus);
 	Interface::Delete(this->g_GameMovement);
+	Interface::Delete(this->g_ClientTools);
 }
 
 Client *client;

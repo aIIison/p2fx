@@ -204,7 +204,7 @@ void Portal2::LoadOffsets() {
 	#include "OffsetsData.hpp"
 }
 const char *Portal2::Version() {
-	return "Portal 2 (8491)";
+	return "Portal 2 (10256)";
 }
 const float Portal2::Tickrate() {
 	return 60;

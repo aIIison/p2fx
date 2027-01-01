@@ -15,6 +15,7 @@ bool Tier1::Init() {
 		this->FindCommandBase = this->g_pCVar->Original<_FindCommandBase>(Offsets::FindCommandBase);
 
 		this->m_pConCommandList = *(ConCommandBase **)((uintptr_t)this->g_pCVar->ThisPtr() + Offsets::m_pConCommandList);
+		this->m_DisplayFuncs = (CUtlVector<IConsoleDisplayFunc *> *)((uintptr_t)this->g_pCVar->ThisPtr() + Offsets::m_DisplayFuncs);
 
 		auto listdemo = reinterpret_cast<ConCommand *>(this->FindCommandBase(this->g_pCVar->ThisPtr(), "listdemo"));
 		if (listdemo) {
